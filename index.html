@@ -2452,7 +2452,7 @@ function petGob(P, frame){
   const who = gobWho(P), [w, h] = gobBox(P), A = petAnim && petAnim.until > Date.now() ? petAnim.kind : null;
   let x, bob = 0, flip = false;                                             // the goblin is drawn facing left; flipped to face right
   if (petGame){ x = 12; flip = petGame.look === "r"; }
-  else if (P.stage === "egg") x = 12 + (frame % 2);
+  else if (P.stage === "egg") x = (48 - w) / 2 + (frame % 2 ? .5 : -.5);            // the egg sits in the middle and rocks
   else { x = P.asleep ? 12 : A ? 16 : petX; bob = !P.asleep && frame % 2 && !A ? 1 : 0; flip = !P.asleep && !A && petDir > 0;
     if (A === "meal" || A === "snack"){ if (Math.floor((petAnim.until - Date.now()) / 400) % 2) bob = 1; }
     if (A === "no") x = 12 + (frame % 2 ? 1 : -1); }
