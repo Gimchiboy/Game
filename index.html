@@ -3064,7 +3064,7 @@ function viewPet(){
     <div class="prow">${petBtn("lights", "Light", P.lights ? "" : "lit")}${petBtn("status", "Status")}${petBtn("praise", "Praise")}${petBtn("scold", "Scold")}<span class="pbtn bell ${call ? "on" : ""}" aria-label="${call ? "Calling" : "Quiet"}"><svg viewBox="0 0 24 24">${PI.call}</svg><span>${call ? "Calling" : "Quiet"}</span></span></div>
   </div>
   <div class="chips" style="margin-top:14px"><button class="btn" data-village>Village</button></div>
-  ${!P.dead && P.stage === "adult" ? `<div class="chips" style="margin-top:14px"><button class="btn pri" data-pet-x="pair">Find a partner</button><button class="btn" data-pet-x="store">Store in collection</button><button class="btn" data-pet-x="tree">Family tree</button></div>` : !P.dead && P.parents && P.parents.length ? `<div style="margin-top:10px"><button class="link" data-pet-x="tree" style="padding:4px 0">Family tree</button></div>` : ""}
+  ${!P.dead && P.stage === "adult" ? `<div class="chips" style="margin-top:14px"><button class="btn pri" data-pet-x="pair">Find a partner</button><button class="btn" data-pet-x="store">Send to the village</button><button class="btn" data-pet-x="tree">Family tree</button></div>` : !P.dead && P.parents && P.parents.length ? `<div style="margin-top:10px"><button class="link" data-pet-x="tree" style="padding:4px 0">Family tree</button></div>` : ""}
   ${!P.dead && P.stage !== "egg" ? (() => { const T = petInit(P), m = (l, v, sub) => `<div class="row"><div class="grow"><div class="t">${l}</div>${sub ? `<div class="m">${sub}</div>` : ""}</div><div class="pmeter" role="img" aria-label="${l} ${Math.round(v)}%"><i style="width:${Math.round(v)}%"></i></div></div>`;
     return `<h2>Body</h2><div class="card">${m("Energy", P.ch.en, P.ch.en < 20 ? "Worn out. Sleep with the light off restores it" : "")}${m("Stress", P.ch.st, P.ch.st > 70 ? "Its Happy hearts drain faster" : "")}${m("Immunity", P.ch.im, P.ch.im < 40 ? "It can fall ill out of nowhere" : "")}</div>
     <h2>Personality</h2><div class="card"><div class="row"><div class="grow"><div class="t">${esc(temperWords(P.genes))}</div><div class="m">Born with it, and passed on to its children</div></div></div>${TRAITS.map(([k, , , n]) => m(n, T[k] * 100)).join("")}</div>
@@ -3908,7 +3908,7 @@ function toBook(P, status, extra = {}){
 function storePet(){
   const P = petNow(); if (!P || P.dead || P.stage !== "adult") return;
   const snap = {...P, id: P.id || uid()}, e = toBook(snap, "stored", {snap});
-  saveBook([...book().filter(x => x.id !== e.id), e]); del("pet"); toast(`${P.name || PET_FORMS[P.form]} is in your collection.`);
+  saveBook([...book().filter(x => x.id !== e.id), e]); del("pet"); toast(`${P.name || PET_FORMS[P.form]} is in the village.`);
 }
 function e0id(P){ return P.id || (P.id = uid()); }
 function bringBack(id){
@@ -3974,12 +3974,12 @@ function bookSheet(id){
   const S = $(".sheet");
   S.querySelectorAll("[data-bk]").forEach(b => b.onclick = () => { const a = b.dataset.bk; $(".scrim")?.remove();
     if (a === "raise") bringBack(id); else if (a === "pair") pairSheet(id); else if (a === "tree") treeSheet(id);
-    else confirmSheet(e.status === "stored" ? "Release this pet?" : "Remove from the book?", "It leaves your collection for good. Family trees that include it will show it as unknown.", () => saveBook(book().filter(x => x.id !== id))); });
+    else confirmSheet(e.status === "stored" ? "Release this pet?" : "Remove from the book?", "It leaves the village for good. Family trees that include it will show it as unknown.", () => saveBook(book().filter(x => x.id !== id))); });
 }
 function collectionHtml(){
   const b = book(), stored = b.filter(x => x.status === "stored"), passed = b.filter(x => x.status === "passed");
   const cell = x => `<button class="pcell" data-book="${x.id}">${petMini(x, "petmini big")}<span>${esc(x.name || PET_FORMS[x.form])}</span><small>Gen ${x.gen || 1}</small></button>`;
-  return `${stored.length ? `<h2>Collection</h2><div class="pgrid">${stored.map(cell).join("")}</div>` : ""}
+  return `${stored.length ? `<h2>Village</h2><div class="pgrid">${stored.map(cell).join("")}</div>` : ""}
     ${passed.length ? `<h2>Remembered</h2><div class="pgrid">${passed.map(cell).join("")}</div>` : ""}`;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-book]"); if (b) bookSheet(b.dataset.book); });
