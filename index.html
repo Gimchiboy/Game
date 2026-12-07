@@ -387,10 +387,12 @@ html[data-theme="handheld"] .switch,html[data-theme="handheld"] .switch::after{b
 .pgob{position:absolute;inset:0;z-index:1;pointer-events:none}.pmain{display:contents}.pgob img{position:absolute;width:auto;transform-origin:50% 100%;transition:left .5s linear,bottom .5s linear,height .5s linear}.pzz{position:absolute;width:auto;overflow:visible;filter:invert(1) drop-shadow(0 0 1px #000)}
 .pblush{fill:#f0889a;fill-opacity:.85}.pshine{fill:var(--lcd)}.petmini .pshine{fill:var(--lcd)}
 .petmini .pblush{fill:#f0889a;fill-opacity:.85}
-.psubh{float:right;display:flex;gap:14px;margin-top:6px;white-space:nowrap}
+.phead{display:flex;align-items:center;gap:10px}
+.pheadl{flex:1;min-width:0}.pheadl h1{overflow-wrap:anywhere}
+.psubh{flex:none;display:flex;gap:clamp(8px,3vw,14px);white-space:nowrap}
 .psubh>div{display:flex;flex-direction:column;gap:2px}
-.psubh small{font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
-.phb .ph{font-size:25px;margin:0 2px 0 0}
+.psubh small{font-size:clamp(10px,3.7vw,15px);letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.phb .ph{font-size:clamp(15px,6.2vw,25px);margin:0 2px 0 0}
 .villwrap{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .villwrap{position:relative}
 .villnest{position:sticky;left:0;width:100vw;max-width:100%;height:38%;display:flex;align-items:center;justify-content:center;pointer-events:none}
@@ -3064,8 +3066,8 @@ function viewPet(){
   const call = P.call && (P.call.type !== "lights" || P.lights) && !P.dead;
   const title = P.name || PET_FORMS[P.form];
   const why = {age: "Lived a full life", sick: "Got sick and wasn't treated", neglect: "Went too long without care"};
-  return `<div class="kicker">Virtual pet</div>${!P.dead && P.stage !== "egg" ? `<div class="psubh"><div role="img" aria-label="Hungry ${P.hunger} of 4"><small>Hungry</small><span class="phb">${hearts(P.hunger)}</span></div><div role="img" aria-label="Happy ${P.happy} of 4"><small>Happy</small><span class="phb">${hearts(P.happy)}</span></div></div>` : ""}<h1>${esc(title)}</h1>
-  <div class="sub">${P.dead ? esc(why[P.dead.why] || "") : P.paused ? "Paused" : P.stage === "egg" ? "Hatching soon" : `${PET_STAGES[P.stage].n}${P.asleep ? " · asleep" : ""}`}</div>
+  return `<div class="kicker">Virtual pet</div><div class="phead"><div class="pheadl"><h1>${esc(title)}</h1>
+  <div class="sub">${P.dead ? esc(why[P.dead.why] || "") : P.paused ? "Paused" : P.stage === "egg" ? "Hatching soon" : `${PET_STAGES[P.stage].n}${P.asleep ? " · asleep" : ""}`}</div></div>${!P.dead && P.stage !== "egg" ? `<div class="psubh"><div role="img" aria-label="Hungry ${P.hunger} of 4"><small>Hungry</small><span class="phb">${hearts(P.hunger)}</span></div><div role="img" aria-label="Happy ${P.happy} of 4"><small>Happy</small><span class="phb">${hearts(P.happy)}</span></div></div>` : ""}</div>
   <div class="petdev">
     <div class="prow">${petBtn("meal", "Meal")}${petBtn("snack", "Snack")}${petBtn("play", "Play")}${petBtn("med", "Medicine")}${petBtn("clean", "Clean")}</div>
     <div class="pscreen" id="pet-screen"><div class="pmain">${petScreen(P, petFrame)}${petOverlay(P)}</div><div class="pgob${P.lights ? "" : " dark"}">${petGobHTML(P)}</div></div>
