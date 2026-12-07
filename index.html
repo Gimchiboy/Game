@@ -2477,9 +2477,12 @@ function petPose(P){
   const t = Date.now(); let frame = "s";
   if (who === "egg"){ const c = t % 6000; if (c < GOB_FRAMES * 80 && P.lights) frame = Math.floor(c / 80); }          // one small bounce every six seconds
   else if (moving) frame = Math.floor(t / 85) % GOB_FRAMES;                                                         // the walk (or the tadpole's swim) plays only while it is going somewhere
-  return {who, x, off, h, flip, moving, key: gobKey(who, gobOf(P.genes), gobMood(P), frame)};
+  const lie = P.asleep && !petGame && (who === "teen" || who === "adult") ? (GOB_PACK[who].h - GOB_PACK[who].w) / 2 / GOB_PACK[who].h : null;      // asleep, a goblin lies down flat on its back (the tadpole and egg are already flat)
+  return {who, x, off, h, flip, moving, lie, key: gobKey(who, gobOf(P.genes), gobMood(P), frame)};
 }
-function petGobStyle(p){ return `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;transform:translateX(-${(p.off * 100).toFixed(2)}%)${p.flip ? " scaleX(-1)" : ""}`; }   // left = where its middle goes; the shift back is a share of its own width, so it is exact at any screen size
+function petGobStyle(p){
+  if (p.lie != null) return `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;transform:translate(-50%, ${(p.lie * 100).toFixed(2)}%) rotate(90deg)`;      // turned a quarter, centred, and let down until it rests on the ground
+  return `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;transform:translateX(-${(p.off * 100).toFixed(2)}%)${p.flip ? " scaleX(-1)" : ""}`; }   // left = where its middle goes; the shift back is a share of its own width, so it is exact at any screen size
 function petGobHTML(P){ const p = petPose(P); return p ? `<img class="gobi" data-gob="${p.key}" src="${gobSrc(p.key)}" alt="" style="${petGobStyle(p)}">` : ""; }
 /* keep the goblin's picture up to date without rebuilding it, so it glides between places and its frames don't flicker */
 function petGobSync(){
