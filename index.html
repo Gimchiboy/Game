@@ -389,9 +389,12 @@ html[data-theme="handheld"] .switch,html[data-theme="handheld"] .switch::after{b
 .petmini .pblush{fill:#f0889a;fill-opacity:.85}
 .psubh{margin-top:10px}
 .psubh>div{display:flex;align-items:center;justify-content:space-between;white-space:nowrap}
-.psubh small{font-size:30px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
-.phb .ph{font-size:50px;margin:0 0 0 2px}
+.psubh small{font-size:15px;letter-spacing:.1em;text-transform:uppercase;opacity:.75}
+.phb .ph{font-size:25px;margin:0 0 0 2px}
 .villwrap{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.villwrap{position:relative}
+.villnest{position:sticky;left:0;width:100vw;max-width:100%;height:38%;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.villnest .btn{pointer-events:auto;font-size:20px;padding:18px 34px;border-radius:999px}
 .villin{position:relative;height:62%;aspect-ratio:984/512;flex:none}
 .villin .villbg{display:block;width:100%;height:100%;image-rendering:pixelated}
 .villin .vgob{position:absolute;width:auto;max-width:none;image-rendering:pixelated;transition:left .5s linear,bottom .5s linear;pointer-events:none}
@@ -3128,8 +3131,8 @@ setInterval(villSync, 85);
 function openVillage(){
   const L = $("#layer");
   L.innerHTML = `<div class="ov"><div class="ovbar"><button class="btn sm" data-close>‹ Pet</button><span class="ttl">Village</span></div>
-    <div class="villwrap"><div class="villin"><img class="villbg" src="${VILLAGE_IMG}" alt="The village cave" draggable="false"><div id="vill-gobs"></div></div></div></div>`;
-  L.querySelector("[data-close]").onclick = () => { L.innerHTML = ""; render(); };
+    <div class="villwrap"><div class="villin"><img class="villbg" src="${VILLAGE_IMG}" alt="The village cave" draggable="false"><div id="vill-gobs"></div></div><div class="villnest"><button class="btn pri" data-nest>Raising nest</button></div></div></div>`;
+  L.querySelectorAll("[data-close],[data-nest]").forEach(b => b.onclick = () => { L.innerHTML = ""; tab = "apps"; app = "pet"; render(); });
   villSync();
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-village]")) openVillage(); });
