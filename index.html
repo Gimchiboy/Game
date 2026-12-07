@@ -387,6 +387,7 @@ html[data-theme="handheld"] .switch,html[data-theme="handheld"] .switch::after{b
 .pgob{position:absolute;inset:0;z-index:1;pointer-events:none}.pmain{display:contents}.pgob img{position:absolute;width:auto;transform-origin:50% 100%;transition:left .5s linear,bottom .5s linear,height .5s linear}.pzz{position:absolute;width:auto;overflow:visible;filter:invert(1) drop-shadow(0 0 1px #000)}
 .pblush{fill:#f0889a;fill-opacity:.85}.pshine{fill:var(--lcd)}.petmini .pshine{fill:var(--lcd)}
 .petmini .pblush{fill:#f0889a;fill-opacity:.85}
+.psubh{float:right;white-space:nowrap}
 .villwrap{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .villin{position:relative;height:62%;aspect-ratio:984/512;flex:none}
 .villin .villbg{display:block;width:100%;height:100%;image-rendering:pixelated}
@@ -3055,7 +3056,7 @@ function viewPet(){
   const title = P.name || PET_FORMS[P.form];
   const why = {age: "Lived a full life", sick: "Got sick and wasn't treated", neglect: "Went too long without care"};
   return `<div class="kicker">Virtual pet</div><h1>${esc(title)}</h1>
-  <div class="sub">${P.dead ? esc(why[P.dead.why] || "") : P.paused ? "Paused" : P.stage === "egg" ? "Hatching soon" : `${esc(PET_FORMS[P.form])} · ${PET_STAGES[P.stage].n}${P.asleep ? " · asleep" : ""}`}</div>
+  <div class="sub">${P.dead ? esc(why[P.dead.why] || "") : P.paused ? "Paused" : P.stage === "egg" ? "Hatching soon" : `${esc(PET_FORMS[P.form])} · ${PET_STAGES[P.stage].n}${P.asleep ? " · asleep" : ""}`}${!P.dead && P.stage !== "egg" ? `<span class="psubh"><span class="phs" role="img" aria-label="Hungry ${P.hunger} of 4">${hearts(P.hunger)}</span> <span class="phs" role="img" aria-label="Happy ${P.happy} of 4">${hearts(P.happy)}</span></span>` : ""}</div>
   <div class="petdev">
     <div class="prow">${petBtn("meal", "Meal")}${petBtn("snack", "Snack")}${petBtn("play", "Play")}${petBtn("med", "Medicine")}${petBtn("clean", "Clean")}</div>
     <div class="pscreen" id="pet-screen"><div class="pmain">${petScreen(P, petFrame)}${petOverlay(P)}</div><div class="pgob${P.lights ? "" : " dark"}">${petGobHTML(P)}</div></div>
