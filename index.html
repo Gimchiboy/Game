@@ -2386,6 +2386,7 @@ const GOB_FRAMES = 12;
 /* One clock for everything that moves: 24 frames a second. Where a goblin is as it crosses the floor moves on every frame; the walk, the swim and the egg's bounce change picture every second frame (12 a second, as before); the fire, mushrooms and water keep their own slower beats on the same clock. */
 const FPS = 24, TICK = 1000 / FPS;
 const animTick = () => Math.floor(Date.now() / TICK);
+const walkFrame = () => Math.floor(animTick() / 4) * 2 % GOB_FRAMES;          // the walk and swim show every second pose and hold it for four frames: six poses a second, the same stride as before
 const gobCache = new Map(), gobBusy = new Map(), gobPics = new Map(), gobInfo = new Map();
 function randGob(r = Math.random){ const g = {}; for (const k in GOB_GENES) g[k] = GOB_GENES[k][Math.floor(r() * GOB_GENES[k].length)]; return g; }
 function gobOf(genes){
@@ -2511,7 +2512,7 @@ function petPose(P){
   const C = caveAt(d), cf = GOB_PACK[who].cx / GOB_PACK[who].w, off = flip ? 1 - cf : cf;         // each sprite's own middle was counted in pixels, and it is placed by that
   const t = Date.now(); let frame = "s";
   if (who === "egg"){ const c = t % 6000; if (c < GOB_FRAMES * TICK * 2 && P.lights) frame = Math.min(GOB_FRAMES - 1, Math.floor(c / (TICK * 2))); }          // one small bounce every six seconds
-  else if (moving) frame = Math.floor(animTick() / 2) % GOB_FRAMES;                                                         // the walk (or the tadpole's swim) plays only while it is going somewhere
+  else if (moving) frame = walkFrame();                                                         // the walk (or the tadpole's swim) plays only while it is going somewhere
   const key = gobKey(who, gobOf(P.genes), gobMood(P), frame), S = GOB_PACK[who], B = gobInfo.get(key) || {l: 0, r: S.w, t: 0, b: S.h, w: S.w, h: S.h};
   const lying = !!P.asleep && !petGame && (who === "teen" || who === "adult");  // asleep, a goblin lies down flat on its back (the tadpole and egg are already flat)
   /* Zz: beside the sleeper, over the end of its body that is nearer the middle of the screen, just above the body */
@@ -3124,7 +3125,7 @@ function villMove(){ for (const e of villagers()){ const v = villPlace(e.id); if
 function villPose(e){
   const v = villPlace(e.id), S = GOB_PACK.adult, sc = VILL.far + (1 - VILL.far) * (v.y - VILL.top) / (VILL.bottom - VILL.top), cf = S.cx / S.w;
   const well = ["sprout", "bloom", "fern", "pebble"].includes(e.form);
-  const key = gobKey("adult", gobOf(e.genes), well ? "happy" : "neutral", v.go ? Math.floor(animTick() / 2) % GOB_FRAMES : "s");
+  const key = gobKey("adult", gobOf(e.genes), well ? "happy" : "neutral", v.go ? walkFrame() : "s");
   return {key, go: v.go, z: Math.round(v.y), style: `left:${(v.x / VILL.w * 100).toFixed(2)}%;bottom:${((VILL.h - v.y) / VILL.h * 100).toFixed(2)}%;height:${(VILL.tall * sc / VILL.h * 100).toFixed(2)}%;z-index:${Math.round(v.y)};transform:translateX(-${((v.flip ? 1 - cf : cf) * 100).toFixed(2)}%)${v.flip ? " scaleX(-1)" : ""}`};
 }
 function villSync(){
