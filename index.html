@@ -2474,7 +2474,7 @@ function gobWords(G){ const g = gobOf(G); return `Skin: ${g.skin} · Pattern: ${
    It does not move all the time: it walks (or swims) in short bouts and stands still between them; the egg sits and gives a small bounce now and then. */
 /* The cave floor. A goblin has a place across the cave (petX, 0..48) and a depth (petY, 0 = far back, 1 = front). Deeper in, the floor is higher up the picture,
    narrower, and the goblin is drawn smaller. */
-const CAVE = {top: .60, depth: .32, mid: .5, back: .17, widen: .19, far: .64, egg: [.4, .56], holes: [[.5, .672, .075, .04], [.62, .82, .13, .055]]};   // holes: places with no floor to stand on (the fire, the pit), as [across, down, half-width, half-height] of the picture
+const CAVE = {top: .55, depth: .37, mid: .5, back: .16, widen: .20, far: .58, egg: [.4, .62], holes: [[.5, .672, .075, .04], [.62, .82, .13, .055]]};   // holes: places with no floor to stand on (the fire, the pit), as [across, down, half-width, half-height] of the picture
 function caveFree(x, d){ const fy = CAVE.top + CAVE.depth * d; return !CAVE.holes.some(([cx, cy, rx, ry]) => ((x / 48 - cx) / rx) ** 2 + ((fy - cy) / ry) ** 2 < 1); }
 function caveAt(d){ return {fy: CAVE.top + CAVE.depth * d, sc: CAVE.far + (1 - CAVE.far) * d, lo: (CAVE.mid - CAVE.back - CAVE.widen * d) * 48, hi: (CAVE.mid + CAVE.back + CAVE.widen * d) * 48}; }
 /* Where the goblin is and what it is doing this instant. It is drawn facing left and flipped to face right.
@@ -2900,7 +2900,7 @@ function petSim(P, until = Date.now()){
   while (P.last + MIN <= until && steps < 60 * 24 * 40){ P.last += MIN; petStep(P, P.last); steps++; if (P.dead) break; }
   return P;
 }
-let petAnim = null, petGame = null, petStat = 0, petFrame = 0, petX = 19.2, petY = .56, petDir = 1, petMoving = false, petVX = 1, petVY = 0;
+let petAnim = null, petGame = null, petStat = 0, petFrame = 0, petX = 19.2, petY = .62, petDir = 1, petMoving = false, petVX = 1, petVY = 0;
 function pet(){ return items.pet && items.pet.kind === "pet" ? items.pet : null; }
 function petSave(P, silent = true){ put("pet", {...P}, {silent}); }
 function petNow(){ let P = pet(); if (!P) return null;
