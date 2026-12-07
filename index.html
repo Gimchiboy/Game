@@ -2503,7 +2503,7 @@ function caveAt(d){ return {fy: CAVE.top + CAVE.depth * d, sc: CAVE.far + (1 - C
 function petPose(P){
   if (P.dead) return null;
   const who = gobWho(P), [w, h] = gobBox(P), A = petAnim && petAnim.until > Date.now() ? petAnim.kind : null;
-  const q = Math.min(1, Math.floor((Date.now() - petMoveAt) / TICK) * TICK / 500);            // between its half-second steps it is shown part-way, moved on once per frame
+  const q = Math.min(1, (Math.floor(animTick() / 4) - Math.floor(petMoveAt / 4)) / 3);       // between its half-second steps it is shown part-way, moved on only when its legs change pose, so its feet never slide
   let mid = petFromX + (petX - petFromX) * q, d = petFromY + (petY - petFromY) * q, flip = false, moving = false;
   if (who === "egg"){ mid = petX = CAVE.egg[0] * 48; d = petY = CAVE.egg[1]; }      // an egg starts in the middle of the floor, just clear of the fire, so what hatches from it sets out from there
   else if (petGame){ mid = 24; d = .5; flip = petGame.look === "r"; }        // for the game it stands in the exact middle of the cave, just in front of the fire
@@ -3017,7 +3017,7 @@ function petTick(){
   if (!P.asleep && !petGame && !(petAnim && petAnim.until > Date.now())){
     if (!P.dead && P.stage !== "egg"){
       if (petMoving){ const C = caveAt(petY);                                   // a step: across the cave, and up or down its floor; smaller steps further back, where it looks smaller
-        const ox = petX, oy = petY; petFromX = ox; petFromY = oy; petMoveAt = Date.now(); petX += petVX * C.sc; petY += petVY; if (petY < 0){ petY = 0; petVY = -petVY; } if (petY > 1){ petY = 1; petVY = -petVY; }
+        const ox = petX, oy = petY; petFromX = ox; petFromY = oy; petMoveAt = animTick(); petX += petVX * C.sc; petY += petVY; if (petY < 0){ petY = 0; petVY = -petVY; } if (petY > 1){ petY = 1; petVY = -petVY; }
         const E = caveAt(petY); if (petX < E.lo){ petX = E.lo; petVX = Math.abs(petVX); } if (petX > E.hi){ petX = E.hi; petVX = -Math.abs(petVX); }
         if (!caveFree(petX, petY)){ petX = ox; petY = oy; petVX = -petVX; petVY = -petVY; petMoving = false; }      // it does not walk into the fire or the pit: it stops short and will set off another way
         if (petVX) petDir = petVX > 0 ? 1 : -1;
@@ -3121,7 +3121,7 @@ function villStep(){
     else if (Math.random() < .16) v.go = false;
   }
 }
-function villMove(){ for (const e of villagers()){ const v = villPlace(e.id); if (v.go){ const nx = v.x + v.vx / 12, ny = v.y + v.vy / 12; if (villFree(nx, ny)){ v.x = nx; v.y = ny; } else v.go = false; } } }
+function villMove(){ for (const e of villagers()){ const v = villPlace(e.id); if (v.go){ const nx = v.x + v.vx / 3, ny = v.y + v.vy / 3; if (villFree(nx, ny)){ v.x = nx; v.y = ny; } else v.go = false; } } }
 function villPose(e){
   const v = villPlace(e.id), S = GOB_PACK.adult, sc = VILL.far + (1 - VILL.far) * (v.y - VILL.top) / (VILL.bottom - VILL.top), cf = S.cx / S.w;
   const well = ["sprout", "bloom", "fern", "pebble"].includes(e.form);
@@ -3132,7 +3132,7 @@ function villSync(){
   const box = document.getElementById("vill-gobs"); if (!box) return;
   const t = animTick(); if (t === villTick) return;
   if (t % 12 === 0) villStep();
-  villTick = t; villMove(); villAnim(box.parentNode, t);
+  villTick = t; if (t % 4 === 0) villMove(); villAnim(box.parentNode, t);          // a goblin's body moves on the same beat as its legs change pose, so its feet never slide
   const es = villagers(), have = new Map([...box.children].map(i => [i.dataset.vid, i]));
   for (const e of es){ const p = villPose(e); let img = have.get(e.id);
     if (!img){ img = document.createElement("img"); img.className = "vgob gobi"; img.alt = ""; img.dataset.vid = e.id; img.dataset.gob = p.key; img.src = gobSrc(p.key); img.setAttribute("style", p.style); box.appendChild(img); continue; }
