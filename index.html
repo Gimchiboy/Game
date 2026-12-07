@@ -2495,7 +2495,7 @@ function petPose(P){
   const who = gobWho(P), [w, h] = gobBox(P), A = petAnim && petAnim.until > Date.now() ? petAnim.kind : null;
   let mid = petX, d = petY, flip = false, moving = false;
   if (who === "egg"){ mid = petX = CAVE.egg[0] * 48; d = petY = CAVE.egg[1]; }      // an egg starts in the middle of the floor, just clear of the fire, so what hatches from it sets out from there
-  else if (petGame){ mid = CAVE.egg[0] * 48; d = CAVE.egg[1]; flip = petGame.look === "r"; }
+  else if (petGame){ mid = 24; d = .5; flip = petGame.look === "r"; }        // for the game it stands in the exact middle of the cave, just in front of the fire
   else if (!P.asleep){ flip = !A && petDir > 0; moving = petMoving && !A;        // wherever it has wandered to is where it eats, stands and sleeps
     if (A === "no") mid = petX + (petFrame % 2 ? .6 : -.6); }
   const C = caveAt(d), cf = GOB_PACK[who].cx / GOB_PACK[who].w, off = flip ? 1 - cf : cf;         // each sprite's own middle was counted in pixels, and it is placed by that
