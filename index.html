@@ -384,7 +384,7 @@ html[data-theme="handheld"] .switch,html[data-theme="handheld"] .switch::after{b
 .pscreen{position:relative;aspect-ratio:2/1;border-radius:14px;background:var(--lcd);border:2px solid var(--line);overflow:hidden;padding:6%}
 .petsvg{width:100%;height:100%;display:block;fill:var(--ink);position:relative;z-index:1}
 .gobi{image-rendering:pixelated;object-fit:contain}
-.pgob{position:absolute;left:6%;right:6%;top:12%;bottom:12%;pointer-events:none}.pmain{display:contents}.pgob img{position:absolute;bottom:0;width:auto;transition:left .5s linear}.pgob.dark img{filter:brightness(.3)}
+.pgob{position:absolute;left:6%;right:6%;top:12%;bottom:12%;pointer-events:none}.pmain{display:contents}.pzz{position:absolute;width:auto;fill:var(--ink);overflow:visible}.pgob.dark .pzz{opacity:.5}.pgob img{position:absolute;bottom:0;width:auto;transition:left .5s linear}.pgob.dark img{filter:brightness(.3)}
 .pblush{fill:#f0889a;fill-opacity:.85}.pshine{fill:var(--lcd)}.petmini .pshine{fill:var(--lcd)}
 .petmini .pblush{fill:#f0889a;fill-opacity:.85}
 .pscreen:has(.petsvg.dark){background:var(--ink)}.petsvg.dark{fill:var(--lcd);opacity:.25}
@@ -2366,7 +2366,7 @@ const GOB_GENES = {hair: ["spiky", "long", "bowl", "mohawk", "bald"], ear: ["lon
   skin: ["green", "teal", "blue", "purple", "red", "yellow", "grey", "pink"], pattern: ["plain", "striped", "spotted", "tuxedo"], shirt: GOB_CLOTH, belt: GOB_CLOTH, bottom: GOB_CLOTH};
 const GOB_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 const GOB_FRAMES = 12;
-const gobCache = new Map(), gobBusy = new Map(), gobPics = new Map();
+const gobCache = new Map(), gobBusy = new Map(), gobPics = new Map(), gobInfo = new Map();
 function randGob(r = Math.random){ const g = {}; for (const k in GOB_GENES) g[k] = GOB_GENES[k][Math.floor(r() * GOB_GENES[k].length)]; return g; }
 function gobOf(genes){
   let s = (((genes && genes.ps) || 7) * 48271 + 101) % 2147483647 || 7; const d = randGob(() => (s = (s * 16807 + 11) % 2147483647) / 2147483647);
@@ -2446,10 +2446,16 @@ async function gobCompose(key){
     const c = t === 4 ? d3 : t === 3 ? d2 : pal[t]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
   cx.putImageData(im, 0, 0); return cv;
 }
+/* where the drawn goblin actually is inside its picture, counted from its pixels: left, right, top, bottom */
+function gobBounds(cv){
+  const W = cv.width, H = cv.height, d = cv.getContext("2d", {willReadFrequently: true}).getImageData(0, 0, W, H).data; let l = W, r = 0, t = H, b = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]){ if (x < l) l = x; if (x >= r) r = x + 1; if (y < t) t = y; if (y >= b) b = y + 1; }
+  return {l, r, t, b, w: W, h: H};
+}
 /* the picture for a key: straight away if it has been made before, otherwise a blank that fills itself in a moment later */
 function gobSrc(key){
   if (gobCache.has(key)) return gobCache.get(key);
-  if (!gobBusy.has(key)) gobBusy.set(key, gobCompose(key).then(cv => { const u = cv.toDataURL("image/png"); gobCache.set(key, u); gobBusy.delete(key);
+  if (!gobBusy.has(key)) gobBusy.set(key, gobCompose(key).then(cv => { const u = cv.toDataURL("image/png"); gobInfo.set(key, gobBounds(cv)); gobCache.set(key, u); gobBusy.delete(key);
     document.querySelectorAll("img[data-gob]").forEach(i => { if (i.dataset.gob === key) i.src = u; }); }).catch(() => gobBusy.delete(key)));
   return GOB_BLANK;
 }
@@ -2479,21 +2485,35 @@ function petPose(P){
   const t = Date.now(); let frame = "s";
   if (who === "egg"){ const c = t % 6000; if (c < GOB_FRAMES * 80 && P.lights) frame = Math.floor(c / 80); }          // one small bounce every six seconds
   else if (moving) frame = Math.floor(t / 85) % GOB_FRAMES;                                                         // the walk (or the tadpole's swim) plays only while it is going somewhere
-  const lie = P.asleep && !petGame && (who === "teen" || who === "adult") ? (GOB_PACK[who].h - GOB_PACK[who].w) / 2 / GOB_PACK[who].h : null;      // asleep, a goblin lies down flat on its back (the tadpole and egg are already flat)
-  return {who, x, off, h, flip, moving, lie, key: gobKey(who, gobOf(P.genes), gobMood(P), frame)};
+  const key = gobKey(who, gobOf(P.genes), gobMood(P), frame), S = GOB_PACK[who], B = gobInfo.get(key) || {l: 0, r: S.w, t: 0, b: S.h, w: S.w, h: S.h};
+  const lying = !!P.asleep && !petGame && (who === "teen" || who === "adult");  // asleep, a goblin lies down flat on its back (the tadpole and egg are already flat)
+  /* Zz: beside the sleeper, over the end of its body that is nearer the middle of the screen, sitting just above the body. Sizes in screen units (24 = screen height). */
+  let zz = null;
+  if (P.asleep && !petGame && who !== "egg"){
+    const half = (lying ? B.b - B.t : B.r - B.l) / 2 * GOB_U, top = (lying ? B.r - B.l : S.h - B.t) * GOB_U, side = mid <= 24 ? 1 : -1;
+    const room = 26.5 - PET_ZZ;                                                 // the Zz never goes off the top of the screen: over a tall sleeper it moves out beside it instead, still on the middle side
+    zz = top + .4 <= room ? {x: mid, dx: side * half * .55, y: top + .4} : {x: mid, dx: side * (half + 4.5), y: Math.max(0, Math.min(room, top - PET_ZZ * .6))};
+  }
+  return {who, x: mid, off, h, flip, moving, key, zz, lie: lying ? {dx: -.5 - (S.h / 2 - (B.t + B.b) / 2) / S.w, dy: (S.h / 2 + S.w / 2 - B.r) / S.h} : null};
 }
 function petGobStyle(p){
-  if (p.lie != null) return `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;transform:translate(-50%, ${(p.lie * 100).toFixed(2)}%) rotate(90deg)`;      // turned a quarter, centred, and let down until it rests on the ground
-  return `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;transform:translateX(-${(p.off * 100).toFixed(2)}%)${p.flip ? " scaleX(-1)" : ""}`; }   // left = where its middle goes; the shift back is a share of its own width, so it is exact at any screen size
-function petGobHTML(P){ const p = petPose(P); return p ? `<img class="gobi" data-gob="${p.key}" src="${gobSrc(p.key)}" alt="" style="${petGobStyle(p)}">` : ""; }
+  const at = `left:${(p.x / 48 * 100).toFixed(2)}%;height:${(p.h / 24 * 100).toFixed(2)}%;`;
+  if (p.lie) return at + `transform:translate(${(p.lie.dx * 100).toFixed(2)}%, ${(p.lie.dy * 100).toFixed(2)}%) rotate(90deg)`;      // turned a quarter; shifted by its own counted pixels so its body is centred on the spot and its back rests exactly on the ground
+  return at + `transform:translateX(-${(p.off * 100).toFixed(2)}%)${p.flip ? " scaleX(-1)" : ""}`;   // left = where its middle goes; the shift back is a share of its own width, so it is exact at any screen size
+}
+const PET_ZZ = 6;                                                               // the Zz mark is 6 units tall and 8 wide
+function petZzStyle(z){ return `left:${(z.x / 48 * 100).toFixed(2)}%;bottom:${(z.y / 24 * 100).toFixed(2)}%;height:${(PET_ZZ / 24 * 100).toFixed(2)}%;transform:translateX(${((z.dx / 8 - .5) * 100).toFixed(2)}%)`; }
+function petZzHTML(z){ return `<svg class="pzz" viewBox="1.5 0 8 6" shape-rendering="crispEdges" style="${petZzStyle(z)}">${dIcon("z", 2, 1.5)}<g transform="translate(5.5 -1) scale(.7)">${dIcon("z", 2, 1.5)}</g></svg>`; }
+function petGobHTML(P){ const p = petPose(P); return p ? `<img class="gobi" data-gob="${p.key}" src="${gobSrc(p.key)}" alt="" style="${petGobStyle(p)}">${p.zz ? petZzHTML(p.zz) : ""}` : ""; }
 /* keep the goblin's picture up to date without rebuilding it, so it glides between places and its frames don't flicker */
 function petGobSync(){
   const el = document.getElementById("pet-screen"), P = pet(); if (!el || !P) return;
   const box = el.querySelector(".pgob"); if (!box) return;
-  const p = petPose(P), img = box.querySelector("img"); box.classList.toggle("dark", !P.lights);
+  const p = petPose(P), img = box.querySelector("img"), zz = box.querySelector(".pzz"); box.classList.toggle("dark", !P.lights);
   if (!p){ if (img) box.innerHTML = ""; return; }
-  if (!img){ box.innerHTML = petGobHTML(P); return; }
+  if (!img || !!zz !== !!p.zz){ box.innerHTML = petGobHTML(P); return; }
   const st = petGobStyle(p); if (img.getAttribute("style") !== st) img.setAttribute("style", st);
+  if (zz){ const zs = petZzStyle(p.zz); if (zz.getAttribute("style") !== zs) zz.setAttribute("style", zs); }
   if (img.dataset.gob !== p.key){ img.dataset.gob = p.key; const u = gobSrc(p.key); if (u !== GOB_BLANK) img.src = u; }       // a frame not made yet: the last picture stays until it is ready
   if (p.moving && !petWarm.has(p.key.replace(/\|[^|]*$/, ""))){ petWarm.add(p.key.replace(/\|[^|]*$/, "")); for (let f = 0; f < GOB_FRAMES; f++) gobSrc(p.key.replace(/\|[^|]*$/, "|" + f)); }
 }
@@ -2933,7 +2953,6 @@ function petScreen(P, frame){
   } else {
     const A = petAnim && petAnim.until > Date.now() ? petAnim.kind : null;
     if (A === "meal" || A === "snack") r.push(dIcon(A, 4, 24 - 7));
-    if (P.asleep){ r.push(dIcon("z", 2, 1.5 + (frame % 2) * .6)); r.push(`<g transform="translate(5.5 -1) scale(.7)">${dIcon("z", 2, 1.5)}</g>`); }
     if (P.sick) r.push(dIcon("skull", .5, .5));
     if (A === "praise") r.push(dIcon("heart", 3, 1));
     if (A === "scold") r.push(`<rect x="3" y="1" width="1" height="5"/><rect x="3" y="7" width="1" height="1"/>`);
