@@ -2381,7 +2381,9 @@ const GOB_PACK = {"skins":{"green":[[139,193,100],[96,161,84],[62,118,66]],"teal
 /* ---------- Goblin: the pet's look, stacked from finished layer pictures ---------- */
 const GOB_CLOTH = ["brown", "rust", "mustard", "cream", "navy", "plum", "slate", "teal"];
 const GOB_GENES = {hair: ["spiky", "long", "bowl", "mohawk", "bald"], ear: ["long", "small", "floppy", "torn"], nose: ["button", "ball", "pointed", "hooked"], eye: ["dot", "tall", "sleepy", "big"],
-  skin: ["green", "teal", "blue", "purple", "red", "yellow", "grey", "pink"], pattern: ["plain", "striped", "spotted", "tuxedo"], shirt: GOB_CLOTH, belt: GOB_CLOTH, bottom: GOB_CLOTH};
+  skin: ["green", "teal", "blue", "purple", "red", "yellow", "grey", "pink"], pattern: ["plain", "striped", "spotted", "tuxedo"], shirt: GOB_CLOTH, belt: GOB_CLOTH, bottom: GOB_CLOTH, hairc: ["brown", "black", "white", "blonde", "ginger", "blue", "purple", "pink"]};
+/* hair colours: lit and shade (shade is 68% of lit, like the drawn brown). Brown is the hair as drawn. */
+const GOB_HAIR = {brown: [[94, 62, 48], [64, 42, 36]], black: [[58, 54, 64], [39, 36, 43]], white: [[226, 224, 216], [153, 152, 146]], blonde: [[222, 184, 92], [150, 125, 62]], ginger: [[204, 102, 46], [138, 69, 31]], blue: [[74, 124, 196], [50, 84, 133]], purple: [[142, 92, 180], [96, 62, 122]], pink: [[228, 128, 168], [155, 87, 114]]};
 const GOB_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 const GOB_FRAMES = 12;
 /* One clock for everything that moves: 24 frames a second. Where a goblin is as it crosses the floor moves on every frame; the walk, the swim and the egg's bounce change picture every second frame (12 a second, as before); the fire, mushrooms and water keep their own slower beats on the same clock. */
@@ -2404,7 +2406,7 @@ function mixGob(A, B, r = Math.random){
 }
 /* frame: "s" = standing still (egg and tadpole: at rest); 0..11 = that frame of the walk, swim or bounce */
 function gobKey(who, g, mood, frame = "s"){
-  return who === "egg" ? "egg|" + (mood === "asleep" ? "z" : frame) : who === "baby" ? ["baby", mood === "asleep" ? "asleep" : g.eye, mood === "asleep" ? "s" : frame].join("|") : [who, g.hair, g.ear, g.nose, g.eye, mood, g.pattern, g.skin, g.shirt, g.belt, g.bottom, frame].join("|");
+  return who === "egg" ? "egg|" + (mood === "asleep" ? "z" : frame) : who === "baby" ? ["baby", mood === "asleep" ? "asleep" : g.eye, mood === "asleep" ? "s" : frame].join("|") : [who, g.hair, g.ear, g.nose, g.eye, mood, g.pattern, g.skin, g.shirt, g.belt, g.bottom, g.hairc || "brown", frame].join("|");
 }
 function gobSize(who){ const S = GOB_PACK[who]; return [S.w, S.h]; }
 function gobPic(src){ if (!gobPics.has(src)) gobPics.set(src, new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; })); return gobPics.get(src); }
@@ -2424,7 +2426,7 @@ async function gobCompose(key){
   if (part[0] === "egg"){ const S = GOB_PACK.egg; cv.width = S.w; cv.height = S.h; cx.drawImage(await gobPic(part[1] === "z" ? S.Z : S.F[part[1] === "s" ? 0 : +part[1]]), 0, 0); return cv; }   // z = asleep, eye closed
   if (part[0] === "baby"){ const S = GOB_PACK.baby, f = part[2] === "s" ? -1 : +part[2]; cv.width = S.w; cv.height = S.h;
     cx.drawImage(await gobPic(f < 0 ? S.rest : S.F[f]), 0, 0); cx.drawImage(await gobPic(S.E[part[1]]), 0, f < 0 ? 0 : S.dy[f]); return cv; }   // the tail swims; the eyes ride with the body
-  const [who, h, e, n, y, mood, pattern, skin, shirt, belt, bottom, fr] = part, S = GOB_PACK[who], L = S.L, W = S.w, H = S.h;
+  const [who, h, e, n, y, mood, pattern, skin, shirt, belt, bottom, hairc, fr] = part, S = GOB_PACK[who], L = S.L, W = S.w, H = S.h;
   const walk = fr !== "s", f = walk ? +fr : 0, g = walk ? S.WG[f] : 0;                // walking: the body is that frame of the walk, and everything on the head rides g rows with the step
   cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false;
   const alphaOf = async (src, dy, red) => { cx.clearRect(0, 0, W, H); cx.drawImage(await gobPic(src), 0, dy); const d = cx.getImageData(0, 0, W, H).data, m = new Uint8Array(W * H);
@@ -2439,10 +2441,13 @@ async function gobCompose(key){
     if (k === "base" && walk){ cx.drawImage(await gobPic(S.WB[f]), 0, 0); cx.drawImage(await gobPic(S.HB), 0, g); }
     else cx.drawImage(await gobPic(L[k]), 0, g);
   }
-  if (!m && skin === "green" && !dress.length) return cv;
+  const HC = h !== "bald" && hairc !== "brown" ? GOB_HAIR[hairc] : null;
+  if (!m && skin === "green" && !dress.length && !HC) return cv;
   const im = cx.getImageData(0, 0, W, H), d = im.data, G3 = GOB_PACK.skins.green, pal = GOB_PACK.skins[skin], B = GOB_PACK.cloth.brown;
   for (const [mk, c] of dress) for (let i = 0; i < W * H; i++){ if (!mk[i]) continue; const o = i * 4;          // tunic: the two cloth browns become that region's colour, lit and shade
     for (let t = 0; t < 2; t++) if (d[o] === B[t][0] && d[o + 1] === B[t][1] && d[o + 2] === B[t][2]){ d[o] = c[t][0]; d[o + 1] = c[t][1]; d[o + 2] = c[t][2]; break; } }
+  const hp = HC ? new Uint8Array(W * H) : null;                    // hair: the two drawn hair browns (used nowhere else) are noted now and coloured last, so no other recolouring can touch them
+  if (HC){ const HB = GOB_HAIR.brown; for (let i = 0; i < W * H; i++){ const o = i * 4; if (d[o + 3] === 0) continue; for (let t = 0; t < 2; t++) if (d[o] === HB[t][0] && d[o + 1] === HB[t][1] && d[o + 2] === HB[t][2]) hp[i] = t + 1; } }
   const d2 = pal[2].map(c => Math.floor(c * 72 / 100)), d3 = pal[2].map(c => Math.floor(c / 2));      // whole-number arithmetic, so every phone gets the same colours
   const sk = new Int8Array(W * H).fill(-1);
   for (let i = 0; i < W * H; i++){ const o = i * 4; if (d[o + 3] === 0) continue; for (let k = 0; k < 3; k++) if (d[o] === G3[k][0] && d[o + 1] === G3[k][1] && d[o + 2] === G3[k][2]) sk[i] = k; }
@@ -2468,6 +2473,7 @@ async function gobCompose(key){
   for (let i = 0; i < W * H; i++){ let t = sk[i]; if (t < 0) continue; const o = i * 4;
     if (cov && cov[i]) t = pattern === "tuxedo" ? t + 2 : Math.min(2, t + 1);
     const c = t === 4 ? d3 : t === 3 ? d2 : pal[t]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
+  if (HC) for (let i = 0; i < W * H; i++) if (hp[i]){ const o = i * 4, c = HC[hp[i] - 1]; d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; }
   cx.putImageData(im, 0, 0); return cv;
 }
 /* where the drawn goblin actually is inside its picture, counted from its pixels: left, right, top, bottom */
@@ -2493,7 +2499,7 @@ function gobMood(P){
   return well ? (ok ? "happy" : "neutral") : (ok ? "neutral" : "sad");
 }
 function gobBox(P){ const [w, h] = gobSize(gobWho(P)); return [w * GOB_U, h * GOB_U]; }
-function gobWords(G){ const g = gobOf(G); return `Skin: ${g.skin} · Pattern: ${g.pattern} · Hair: ${g.hair} · Ears: ${g.ear} · Nose: ${g.nose} · Eyes: ${g.eye} · Shirt: ${g.shirt} · Belt: ${g.belt} · Tunic bottom: ${g.bottom}`; }
+function gobWords(G){ const g = gobOf(G); return `Skin: ${g.skin} · Pattern: ${g.pattern} · Hair: ${g.hair}${g.hair === "bald" ? "" : " (" + g.hairc + ")"} · Ears: ${g.ear} · Nose: ${g.nose} · Eyes: ${g.eye} · Shirt: ${g.shirt} · Belt: ${g.belt} · Tunic bottom: ${g.bottom}`; }
 /* Where the goblin is on the screen and what it is doing this instant. It is drawn facing left and flipped to face right.
    It does not move all the time: it walks (or swims) in short bouts and stands still between them; the egg sits and gives a small bounce now and then. */
 /* The cave floor. A goblin has a place across the cave (petX, 0..48) and a depth (petY, 0 = far back, 1 = front). Deeper in, the floor is higher up the picture,
