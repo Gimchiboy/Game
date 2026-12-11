@@ -2960,7 +2960,7 @@ function petAct(a){
     else if (petCanFb(P, t)){ const h = HAB[P.act.k]; petTeach(P, h[0], -1); P.act.fb = true; C.st = c100(C.st + (h[2] > 0 ? 8 * (1.3 - T.bold) : 3)); toast(h[2] > 0 ? "It'll do that less. That was a good habit, though." : "It'll do that less."); petShow("scold"); }
     else { C.st = c100(C.st + 6 * (1.3 - T.bold)); petSave(P); petShow("no"); toast("It wasn't misbehaving. That upset it."); return; } }
   else if (a === "praise"){
-    if (!petCanFb(P, t)){ petShow("no"); toast("Nothing to praise right now."); return; }
+    if (!petCanFb(P, t)){ P.disc = Math.max(0, (P.disc || 0) - 5); petSave(P); petShow("no"); toast("Nothing to praise. That spoils it a little."); return; }      // empty praise spoils it: discipline drops, as a wrong scold raises stress
     const h = HAB[P.act.k]; petTeach(P, h[0], 1); P.act.fb = true; C.st = c100(C.st - 6); if (T.soc >= .6) P.happy = Math.min(4, P.happy + 1);
     toast(h[2] > 0 ? "It'll do that more." : "Careful, that encourages it."); petShow("praise"); }
   else if (a === "play"){ petGame = {round: 0, wins: 0, look: null, res: null}; petPaint(); petRender(); return; }
