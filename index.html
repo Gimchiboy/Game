@@ -2406,7 +2406,7 @@ function mixGob(A, B, r = Math.random){
 }
 /* frame: "s" = standing still (egg and tadpole: at rest); 0..11 = that frame of the walk, swim or bounce */
 function gobKey(who, g, mood, frame = "s"){
-  return who === "egg" ? "egg|" + (mood === "asleep" ? "z" : frame) : who === "baby" ? ["baby", mood === "asleep" ? "asleep" : g.eye, mood === "asleep" ? "s" : frame].join("|") : [who, g.hair, g.ear, g.nose, g.eye, mood, g.pattern, g.skin, g.shirt, g.belt, g.bottom, g.hairc || "brown", frame].join("|");
+  return who === "egg" ? "egg|" + g.skin + "|" + (mood === "asleep" ? "z" : frame) : who === "baby" ? ["baby", mood === "asleep" ? "asleep" : g.eye, g.skin, mood === "asleep" ? "s" : frame].join("|") : [who, g.hair, g.ear, g.nose, g.eye, mood, g.pattern, g.skin, g.shirt, g.belt, g.bottom, g.hairc || "brown", frame].join("|");
 }
 function gobSize(who){ const S = GOB_PACK[who]; return [S.w, S.h]; }
 function gobPic(src){ if (!gobPics.has(src)) gobPics.set(src, new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; })); return gobPics.get(src); }
@@ -2423,9 +2423,13 @@ function gobOrder(L, h, e, n, y, mood){
 }
 async function gobCompose(key){
   const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently: true}), part = key.split("|");
-  if (part[0] === "egg"){ const S = GOB_PACK.egg; cv.width = S.w; cv.height = S.h; cx.drawImage(await gobPic(part[1] === "z" ? S.Z : S.F[part[1] === "s" ? 0 : +part[1]]), 0, 0); return cv; }   // z = asleep, eye closed
-  if (part[0] === "baby"){ const S = GOB_PACK.baby, f = part[2] === "s" ? -1 : +part[2]; cv.width = S.w; cv.height = S.h;
-    cx.drawImage(await gobPic(f < 0 ? S.rest : S.F[f]), 0, 0); cx.drawImage(await gobPic(S.E[part[1]]), 0, f < 0 ? 0 : S.dy[f]); return cv; }   // the tail swims; the eyes ride with the body
+  const tint = name => {                                             // the tadpole, and the one inside the egg, wear the goblin's skin colour: the three drawn greens become that skin's three tones
+    if (name === "green" || !GOB_PACK.skins[name]) return cv; const im = cx.getImageData(0, 0, cv.width, cv.height), d = im.data, G = GOB_PACK.skins.green, P = GOB_PACK.skins[name];
+    for (let o = 0; o < d.length; o += 4){ if (!d[o + 3]) continue; for (let k = 0; k < 3; k++) if (d[o] === G[k][0] && d[o + 1] === G[k][1] && d[o + 2] === G[k][2]){ d[o] = P[k][0]; d[o + 1] = P[k][1]; d[o + 2] = P[k][2]; break; } }
+    cx.putImageData(im, 0, 0); return cv; };
+  if (part[0] === "egg"){ const S = GOB_PACK.egg; cv.width = S.w; cv.height = S.h; cx.drawImage(await gobPic(part[2] === "z" ? S.Z : S.F[part[2] === "s" ? 0 : +part[2]]), 0, 0); return tint(part[1]); }   // z = asleep, eye closed
+  if (part[0] === "baby"){ const S = GOB_PACK.baby, f = part[3] === "s" ? -1 : +part[3]; cv.width = S.w; cv.height = S.h;
+    cx.drawImage(await gobPic(f < 0 ? S.rest : S.F[f]), 0, 0); cx.drawImage(await gobPic(S.E[part[1]]), 0, f < 0 ? 0 : S.dy[f]); return tint(part[2]); }   // the tail swims; the eyes ride with the body
   const [who, h, e, n, y, mood, pattern, skin, shirt, belt, bottom, hairc, fr] = part, S = GOB_PACK[who], L = S.L, W = S.w, H = S.h;
   const walk = fr !== "s", f = walk ? +fr : 0, g = walk ? S.WG[f] : 0;                // walking: the body is that frame of the walk, and everything on the head rides g rows with the step
   cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false;
