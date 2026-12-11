@@ -2854,7 +2854,7 @@ function petInit(P){
   return T;
 }
 const petLr = T => .08 + .17 * (1 - T.stub);
-const petFalseGap = (P, x) => (3 + x * 5) * HOUR / (.4 + 1.2 * ((P.hab || {}).whine ?? .5));
+const petFalseGap = (P, x) => (3 + x * 5) * HOUR / (.4 + 1.2 * ((P.hab || {}).whine ?? .5)) * (.6 + .8 * (P.disc || 0) / 100);      // low discipline: fake calls come sooner (0.6x the wait at none, 1.4x near full)
 function petTeach(P, k, dir){ const T = petInit(P); P.hab[k] = cHab(P.hab[k] + dir * petLr(T)); }
 function petCanFb(P, t = Date.now()){ return !!(P && P.act && !P.act.fb && t - P.act.at <= PET_FB && !P.dead); }
 function petAsleepAt(t){
